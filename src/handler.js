@@ -17,7 +17,7 @@ function addBooksHandler(request, h) {
     return h
       .response({
         status: "fail",
-        message: "Gagal menambahkan buku. Mohon Isi Nama Buku",
+        message: "Gagal menambahkan buku. Mohon isi nama buku",
       })
       .code(400);
   }
@@ -33,11 +33,11 @@ function addBooksHandler(request, h) {
   }
 
   const id = nanoid(16);
-  const finished = parseInt(readPage) === parseInt(pageCount) ? true : false;
+  const finished = parseInt(readPage) === parseInt(pageCount);
   const insertedAt = new Date().toISOString();
   const updatedAt = insertedAt;
 
-  const newBooks = {
+  const newBook = {
     id,
     name,
     year,
@@ -52,21 +52,21 @@ function addBooksHandler(request, h) {
     updatedAt,
   };
 
-  books.push(newBooks);
+  books.push(newBook);
 
-  const isSucces = books.filter((books) => id === books.id);
-  if (!isSucces) {
+  const isSuccess = books.find((book) => book.id === id);
+  if (!isSuccess) {
     return h
       .response({
-        status: "fail",
-        message: "Gagal menambahkan buku",
+        status: "error",
+        message: "Buku gagal ditambahkan",
       })
       .code(500);
   }
 
   return h
     .response({
-      status: "succes",
+      status: "success",
       message: "Buku berhasil ditambahkan",
       data: {
         bookId: id,
@@ -74,53 +74,39 @@ function addBooksHandler(request, h) {
     })
     .code(201);
 }
+
 function getAllBooksHandler(request, h) {
   const { reading } = request.query;
 
-  let listBooks;
+  let listBooks = books;
 
-  if (reading == undefined) {
-    listBooks = books.map((book) => ({
-      id: book.id,
-      name: book.name,
-      publisher: book.publisher,
-    }));
-
-    return h.response({
-      status: "succes",
-      data: {
-        books: listBooks,
-      },
-    });
-  } else {
-    const read = reading === "1" ? true : false;
-
-    listBooks = books
-      .filter((book) => book.reading === read)
-      .map((book) => ({
-        id: book.id,
-        name: book.name,
-        publisher: book.publisher,
-        reading: book.reading,
-      }));
-
-    return h
-      .response({
-        status: "succes",
-        data: {
-          books: listBooks,
-        },
-      })
-      .code(200);
+  if (reading !== undefined) {
+    const read = reading === "1";
+    listBooks = books.filter((b) => b.reading === read);
   }
+
+  const mappedBooks = listBooks.map((book) => ({
+    id: book.id,
+    name: book.name,
+    publisher: book.publisher,
+  }));
+
+  return h
+    .response({
+      status: "success",
+      data: {
+        books: mappedBooks,
+      },
+    })
+    .code(200);
 }
 
 function getBooksByIdHandler(request, h) {
   const { id } = request.params;
 
-  const book = books.filter((book) => book.id === id);
+  const book = books.find((b) => b.id === id);
 
-  if (book.length <= 0 || book == undefined) {
+  if (!book) {
     return h
       .response({
         status: "fail",
@@ -129,12 +115,14 @@ function getBooksByIdHandler(request, h) {
       .code(404);
   }
 
-  return h.response({
-    status: "succes",
-    data: {
-      book: book,
-    },
-  });
+  return h
+    .response({
+      status: "success",
+      data: {
+        book,
+      },
+    })
+    .code(200);
 }
 
 function editBooksByIdHandler(request, h) {
@@ -150,12 +138,13 @@ function editBooksByIdHandler(request, h) {
     reading,
   } = request.payload;
 
-  const findBook = books.findIndex((book) => book.id === id);
-  if (findBook === -1) {
+  const index = books.findIndex((b) => b.id === id);
+
+  if (index === -1) {
     return h
       .response({
         status: "fail",
-        message: "Gagal memperbarui buku, Id tidak ditemukan",
+        message: "Gagal memperbarui buku. Id tidak ditemukan",
       })
       .code(404);
   }
@@ -180,8 +169,9 @@ function editBooksByIdHandler(request, h) {
   }
 
   const updatedAt = new Date().toISOString();
-  books[findBook] = {
-    ...books[findBook],
+
+  books[index] = {
+    ...books[index],
     name,
     year,
     author,
@@ -192,9 +182,10 @@ function editBooksByIdHandler(request, h) {
     reading,
     updatedAt,
   };
+
   return h
     .response({
-      status: "succes",
+      status: "success",
       message: "Buku berhasil diperbarui",
     })
     .code(200);
@@ -203,25 +194,27 @@ function editBooksByIdHandler(request, h) {
 function deleteBooksByIdHandler(request, h) {
   const { id } = request.params;
 
-  const findBook = books.findIndex((book) => book.id === id);
+  const index = books.findIndex((b) => b.id === id);
 
-  if (findBook === -1) {
+  if (index === -1) {
     return h
       .response({
         status: "fail",
-        message: "Buku gagal dihapus, Id tidak ditemukan",
+        message: "Buku gagal dihapus. Id tidak ditemukan",
       })
       .code(404);
   }
 
-  books.splice(findBook, 1);
+  books.splice(index, 1);
+
   return h
     .response({
-      status: "succes",
+      status: "success",
       message: "Buku berhasil dihapus",
     })
     .code(200);
 }
+
 module.exports = {
   addBooksHandler,
   getAllBooksHandler,
